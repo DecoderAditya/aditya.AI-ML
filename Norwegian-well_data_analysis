@@ -1,0 +1,63 @@
+# 🛢️ Petroleum Data Analysis: Norwegian Well Core-Plug EDA
+
+A physics-first data cleaning, validation, and exploratory data analysis (EDA) pipeline built on the **RealPore Norwegian Continental Shelf** core-plug dataset (1,240 wells).
+
+This project transforms raw, fragmented laboratory core measurements into a physically validated reservoir dataset and engineers standard petrophysical indicators for flow-unit characterization.
+
+---
+
+## 📊 Dataset Overview
+
+* **Source:** RealPore Public Dataset (`RealPore Por Perm Lithology data 1240 Wells Norway public.xlsx`)
+* **Raw Shape:** `387,467 rows × 49 columns`
+* **Cleaned Shape:** `323,370 rows × 19 columns` (`RealPore_cleaned.csv`)
+* **Coverage:** 1,240 Norwegian wells, sorted by `Well Name` and `depth` (shallow to deep)
+
+---
+
+## 🛠️ Tech Stack
+
+* **Language:** Python 3
+* **Data Manipulation:** Pandas, NumPy
+* **Visualization:** Matplotlib, Seaborn
+* **Environment:** Jupyter Notebook
+
+---
+
+## ⚙️ Pipeline & Methodology
+
+### 1. Data Cleaning & Physics-Based Validation (`Reservoir_EDA.ipynb`)
+Instead of blind statistical dropping, every cleaning step enforces real petrophysical constraints:
+* **Empty Row Removal:** Isolated and dropped `14,460` completely empty rows (`seq numb` is `NaN`).
+* **Column Consolidation:** Merged 20+ fragmented permeability and porosity lab columns into 5 unified metrics (`ka_hor`, `ka_ver`, `kl_hor`, `kl_ver`, `porosity`) using `.combine_first()` to preserve maximum valid data.
+* **Petrophysical Filtering:**
+  * **Permeability:** Removed non-positive values (`<= 0`).
+  * **Klinkenberg Gas-Slippage Law:** Enforced $k_l \le k_a$ for both horizontal and vertical directions so Klinkenberg-corrected permeability never exceeds air permeability.
+  * **Porosity:** Filtered to realistic rock limits ($0\% < \phi \le 45\%$).
+  * **Grain Density:** Constrained to $2.0\text{–}3.5\text{ g/cm}^3$.
+  * **Fluid Saturation:** Enforced $0 \le S_o \le 100$, $0 \le S_w \le 100$, and $S_o + S_w \le 100\%$ while preserving valid rows where saturations were not measured (`NaN`).
+  * **Depth:** Removed non-positive depth entries.
+
+### 2. Feature Engineering & Diagnostics (`Reservoir_operations.ipynb`)
+* **Lithology Standardization:** Normalized text formatting (`clean lithology`).
+* **Diagnostic Plots:** Generated scatter plots for `ka_hor` vs `kl_hor` and `ka_ver` vs `kl_ver` to visually verify Klinkenberg behavior.
+* **Engineered Petrophysical Indicators:**
+  * **Permeability Anisotropy:** $k_v / k_h = k_{l,\text{ver}} / k_{l,\text{hor}}$
+  * **Gas Slippage Ratio:** $k_{a,\text{hor}} / k_{l,\text{hor}}$
+  * **Reservoir Quality Index (RQI):** $0.0314 \times \sqrt{k_{l,\text{hor}} / \phi_{\text{frac}}}$
+  * **Normalized Porosity ($\phi_z$):** $\phi_{\text{frac}} / (1 - \phi_{\text{frac}})$
+  * **Flow Zone Indicator (FZI):** $\text{RQI} / \phi_z$
+
+---
+
+## 📈 Top 5 Lithologies in Cleaned Dataset
+
+| Lithology | Sample Count |
+| :--- | :---: |
+| **Sandstone** | 211,852 |
+| **Siltstone** | 10,881 |
+| **Limestone** | 6,818 |
+| **Claystone** | 3,015 |
+| **Chalk** | 2,280 |
+
+---
